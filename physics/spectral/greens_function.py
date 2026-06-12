@@ -127,15 +127,12 @@ def fourier_transform_lattice(greens_function: Array, lattice_k_vectors: Array, 
     greens_function = np.asarray(greens_function, dtype=complex)
     k               = np.asarray(lattice_k_vectors)
     r_vectors       = np.asarray(lattice_r_vectors)
-    N               = len(r_vectors)
-    result          = 0.0 + 0.0j
-    for i in range(N):
-        r_i = r_vectors[i]
-        for j in range(N):
-            r_j = r_vectors[j]
-            phase = np.exp(1j * np.dot(k, r_i - r_j))
-            result += greens_function[i, j] * phase
-    return result
+
+    # Vectorized: \sum_{i,j} G_{ij} exp(i k\cdot (r_i - r_j))
+    # Let P_i = exp(i k \cdot r_i). Then phase_{i,j} = P_i * P_j^*
+    # G(k) = P^T G P^*
+    phases = np.exp(1j * np.dot(r_vectors, k))
+    return complex(phases @ greens_function @ phases.conj())
 
 def fourier_transform_lattice_translational(greens_function: Array, lattice_k_vectors: Array, lattice_r_vectors: Array) -> Array:
     r"""
