@@ -250,11 +250,12 @@ def static_susceptibility(
         rho     /= Z
 
         # <A> = \sum _n rho _n <n|A|n>
-        A_avg   = np.sum(rho * np.real(np.diag(A_q_eigen)))
+        A_avg = np.dot(rho, np.real(np.diag(A_q_eigen)))
 
         # <A^2> = \sum _n rho _n <n|A^2|n>
-        A2_eigen    = A_q_eigen @ A_q_eigen
-        A2_avg      = np.sum(rho * np.real(np.diag(A2_eigen)))
+        # Optimized: A is Hermitian, so diag(A@A)_i = sum_j |A_ij|^2. Replaces O(N^3) with O(N^2).
+        A2_diag = np.sum(np.abs(A_q_eigen)**2, axis=1)
+        A2_avg = np.dot(rho, A2_diag)
 
         # chi = \beta (<A^2> - <A>^2)
         chi_static  = beta * (A2_avg - A_avg**2)
