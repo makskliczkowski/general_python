@@ -434,9 +434,21 @@ def schmidt(
             u, s, vh    = la.svd(psi_mat, full_matrices=False)
             return s**2 if square else s, (u, vh), psi_mat
         else:
-            # For values only, use more efficient SVD call (no full decomposition)
-            s           = la.svdvals(psi_mat)
-            return s**2 if square else s
+            # For values only, it is significantly faster to compute the smaller RDM
+            # and find its eigenvalues rather than calling svdvals, especially for
+            # highly rectangular matrices (e.g., small subsystems).
+            dA, dB = psi_mat.shape
+            if dA <= dB:
+                rho_small = psi_mat @ psi_mat.conj().T
+            else:
+                rho_small = psi_mat.conj().T @ psi_mat
+
+            w = np.linalg.eigvalsh(rho_small)
+            w = np.clip(w, 0.0, 1.0)
+
+            # Sort descending to match svdvals behavior exactly
+            w = np.sort(w)[::-1]
+            return w if square else np.sqrt(w)
     else:
         rho_A = rho(state, va, ns, local_dim, contiguous, fermionic=fermionic)
         if return_vecs:
